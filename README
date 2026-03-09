@@ -1,0 +1,91 @@
+# OOP E-Commerce Cart System
+
+A strategy-pattern based shopping cart backend demonstrating Object-Oriented design in Python.
+
+---
+
+## Project Structure
+
+```
+oop-ecommerce-cart/
+├── src/
+│   ├── __init__.py
+│   ├── models.py       # PricingStrategy, Product, CartItem, ShoppingCart
+│   └── services.py     # Catalog (product registry)
+├── tests/
+│   ├── __init__.py
+│   └── test_cart.py    # 23 unit tests
+├── cli.py              # Interactive menu (no business logic here)
+└── README.md
+```
+
+---
+
+## OOP Concepts Applied
+
+| Concept | Where |
+|---|---|
+| **Abstraction** | `PricingStrategy` is an ABC with an abstract `calculate()` method |
+| **Polymorphism** | `NoDiscount`, `PercentageDiscount`, `BulkDiscount` each implement `calculate()` differently |
+| **Composition** | `ShoppingCart` contains `CartItem` objects; `CartItem` contains a `Product` |
+| **Encapsulation** | `_items` is a protected dict; mutated only through `add()`, `remove()`, `update_qty()` |
+| **Open/Closed Principle** | New discounts added as new classes — `ShoppingCart` never needs editing |
+| **Dependency Injection** | `ShoppingCart.__init__` accepts any `PricingStrategy`; swappable at runtime |
+| **Separation of Concerns** | `Catalog` manages products; `ShoppingCart` manages cart math; `cli.py` handles I/O |
+
+---
+
+## Business Rules
+
+- `Product.price` must be > 0; SKUs must be non-empty.
+- `CartItem.qty` must be >= 1.
+- Adding a product whose SKU already exists **increases** quantity (no reset).
+- `PercentageDiscount.percent` must be in range (0, 100].
+- `BulkDiscount` is only applied when `subtotal >= threshold`.
+- Receipt output is returned as a list of strings (not printed inside business logic).
+
+---
+
+## How to Run the CLI
+
+```bash
+# From the project root
+python cli.py
+```
+
+The menu lets you manage the catalog, add/remove cart items, switch pricing strategies, and print receipts.
+
+---
+
+## How to Run the Tests
+
+```bash
+# From the project root
+python -m unittest discover tests/ -v
+```
+
+**23 tests** covering:
+- `NoDiscount` — subtotal passes through unchanged
+- `PercentageDiscount` — correct calculation, 100% edge case, invalid percent validation
+- `BulkDiscount` — above/below/at threshold
+- `CartItem.subtotal()` — price × qty
+- `CartItem` invalid qty validation
+- `ShoppingCart.add()` — new item and accumulated quantity
+- `ShoppingCart.remove()` — subtotal reduction and KeyError
+- `ShoppingCart.total()` — strategy applied correctly
+- `ShoppingCart` invalid qty on add
+- Receipt contains strategy description
+- `ShoppingCart.clear()` empties cart
+- `Product` price validation (zero and negative)
+- `Catalog` duplicate SKU and missing SKU errors
+
+---
+
+## Design Decisions
+
+- **`Product` is a frozen dataclass** — immutable value object; equality and hashing based on field values.
+- **`CartItem` is a mutable dataclass** — `qty` needs to change; `product` is immutable via composition.
+- **Strategy is injected**, not hardcoded — `ShoppingCart` depends on `PricingStrategy` ABC, not any concrete class.
+- **`BulkDiscount` never returns a negative total** — clamped to `max(0.0, ...)`.
+- **`receipt_lines()` returns `List[str]`** — the CLI is responsible for printing; keeps business logic testable without stdout.
+- **`Catalog` is separate from `ShoppingCart`** — a product registry and a user's cart are different responsibilities.
